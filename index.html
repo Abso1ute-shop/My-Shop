@@ -1527,6 +1527,18 @@ html body .crtf{border-top:1px solid var(--line)!important;padding-top:14px!impo
 .msg .mco{flex:none;padding:8px 13px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;font-size:12.5px;line-height:1}
 :root[data-theme=dark] .msg .mco{color:#04150C}
 .msg a{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+/* ===== чат поддержки: плавное появление сообщений и «бот печатает» ===== */
+.chat.anim .msg:last-child{animation:none}
+.chat.anim .msg.in{animation:chIn .46s cubic-bezier(.22,1,.36,1) both}
+.chat .msg.me.in{transform-origin:100% 100%}
+.chat .msg.bot.in{transform-origin:0 100%}
+@keyframes chIn{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+.chat .msg.typing{display:inline-flex;align-items:center;gap:5px;padding:13px 15px;min-height:0}
+.chat .msg.typing i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.3;animation:chDot 1.05s ease-in-out infinite}
+.chat .msg.typing i:nth-child(2){animation-delay:.16s}
+.chat .msg.typing i:nth-child(3){animation-delay:.32s}
+@keyframes chDot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:.85;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.chat.anim .msg.in,.chat .msg.typing i{animation:none}}
 
 </style>
 </head>
@@ -2565,7 +2577,7 @@ if(v==="sup"){const who=me||"guest",key="chat:"+who,fkey="chatf:"+who,td=t=>new 
  const PF="📷 Фото отправлено на поиск",tx=m=>{const t=String(m.t||"");if(LANG==="ru")return t;if(I18N[t.trim()])return T(t);if(t.startsWith(PF))return T(PF)+t.slice(PF.length);return t};
  const ans=i=>FAQ[i].a.split("<br>").map(x=>esc(T(x))).join("<br>"),
   bub=m=>m.faq!==undefined&&FAQ[m.faq]?`<div class="msg bot">${ans(m.faq)}</div>`:m.qf!==undefined&&FAQ[m.qf]?`<div class="msg me">${esc(T(FAQ[m.qf].q))}</div>`:m.more?`<div class="msg me">${esc(T("Больше вопросов"))}</div>`:m.all?`<div class="msg bot">${esc(T(SUP_ALL))}</div>`:`<div class="msg ${m.f==="me"?"me":"bot"}">${m.nf?esc(T(SUP_NF)):chatRich(tx(m))}</div>`,
-  sc=()=>{const o=$("#ovp");if(o)o.scrollTop=1e9};
+  sc=()=>{for(const o of [$("#cl"),$("#ovp")])if(o&&o.scrollHeight>o.clientHeight+2){try{o.scrollTo({top:o.scrollHeight,behavior:CH_RM?"auto":"smooth"})}catch(e){o.scrollTop=1e9}}};
  // подсказки под чатом: 6 вопросов (подходящие к тому, что пишут, иначе популярные) + «Больше вопросов»;
  // после «Больше вопросов» или «не нашёл ответ» — все вопросы и «Позвать оператора»
  const POP=[3,4,0,1,7,8],norm=t=>String(t||"").toLowerCase().replace(/ё/g,"е"),words=t=>norm(t).split(/[^a-zа-я0-9'ʻ]+/).filter(w=>w.length>=3);
@@ -2574,8 +2586,8 @@ if(v==="sup"){const who=me||"guest",key="chat:"+who,fkey="chatf:"+who,td=t=>new 
  const fullMode=()=>{const l=loc(),m=l[l.length-1];return!!(m&&m.f==="bot"&&(m.all||m.nf))};
  const pick=()=>{const t=(($("#cm")||{}).value||"").trim(),asked=new Set(loc().filter(m=>m.qf!==undefined).map(m=>m.qf)),ids=t?rank(t):[];
    for(const i of POP)if(!ids.includes(i)&&!asked.has(i))ids.push(i);for(let i=0;i<FAQ.length;i++)if(!ids.includes(i)&&!asked.has(i))ids.push(i);return ids.slice(0,6)};
- const ask=k=>{const ts=Date.now(),L=ls.g(fkey,[])||[];L.push({f:"me",qf:k,ts},{f:"bot",faq:k,ts:ts+1});ls.s(fkey,L.slice(-60));const i=$("#cm");if(i)i.value="";draw();sc()},
-  more=()=>{const ts=Date.now(),L=ls.g(fkey,[])||[];L.push({f:"me",more:1,ts},{f:"bot",all:1,ts:ts+1});ls.s(fkey,L.slice(-60));draw();sc()};
+ const ask=k=>{const ts=Date.now(),L=ls.g(fkey,[])||[];L.push({f:"me",qf:k,ts},{f:"bot",faq:k,ts:ts+CH_DLY});ls.s(fkey,L.slice(-60));const i=$("#cm");if(i)i.value="";draw();sc()},
+  more=()=>{const ts=Date.now(),L=ls.g(fkey,[])||[];L.push({f:"me",more:1,ts},{f:"bot",all:1,ts:ts+CH_DLY});ls.s(fkey,L.slice(-60));draw();sc()};
  let iv=0;const hasTok=()=>!!(ls.g("tok",null)||ls.g("gtok",null)),pull=()=>api("/chat").then(r=>{if(r&&r.msgs){ls.s(key,r.msgs);if(me)markChatSeen(r.msgs);draw()}}),
   poll=()=>{if(iv||!API||!hasTok())return;pull();iv=setInterval(()=>{if(!$("#cl")){clearInterval(iv);iv=0;return}pull()},2500)};
  const callOp=async()=>{const b=$("#opc");if(b){b.disabled=true;b.textContent=T("Зову оператора…")}
@@ -2589,21 +2601,29 @@ if(v==="sup"){const who=me||"guest",key="chat:"+who,fkey="chatf:"+who,td=t=>new 
   const full=fullMode(),ids=full?FAQ.map((_,i)=>i):pick(),k=LANG+(full?"F":"S")+ids.join(",");if(w._k===k)return;w._k=k;
   w.innerHTML=`<div class="qr" data-noi18n>${ids.map((i,n)=>`<button data-fq="${i}" style="--i:${n}">${esc(T(FAQ[i].q))}</button>`).join("")}${full?`<button class="qop" id="opc" style="--i:${ids.length}">${esc(T("Позвать оператора"))}</button>`:`<button class="qmore" data-more="1" style="--i:${ids.length}">${esc(T("Больше вопросов"))}</button>`}</div>`;
   $$("#qrw [data-fq]").forEach(b=>b.onclick=()=>ask(+b.dataset.fq));const m=$("#qrw [data-more]");if(m)m.onclick=more;const ob=$("#opc");if(ob)ob.onclick=callOp};
- let H0="";const draw=()=>{const c=$("#cl");if(!c)return;const op=opOn(),l=[...srv(),...loc()].sort((a,b)=>(a.ts||0)-(b.ts||0));
-  const h=(l.length?"":`<div class="msg bot">${esc(T(SUP_HI))}</div>`)+l.map(bub).join("");if(h!==H0){H0=h;c.innerHTML=h}   // без лишней перерисовки — последнее сообщение не «мигает»
+ let H0="",chT=0;const draw=()=>{const c=$("#cl");if(!c)return;const op=opOn(),now=Date.now(),all=[...srv(),...loc()].sort((a,b)=>(a.ts||0)-(b.ts||0)),
+   l=all.filter(m=>!(m.ts>now+30)),wait=all.filter(m=>m.ts>now+30).map(m=>m.ts),mk=m=>esc(String(m.ts||0)+(m.f||"")+(m.qf!==undefined?"q"+m.qf:m.faq!==undefined?"a"+m.faq:""));
+  const h=(l.length?"":`<div class="msg bot" data-k="hi">${esc(T(SUP_HI))}</div>`)+l.map(m=>bub(m).replace('<div class="msg','<div data-k="'+mk(m)+'" class="msg')).join("");
+  if(h!==H0){const first=!H0,prev=new Set([...c.querySelectorAll("[data-k]")].map(e=>e.dataset.k));H0=h;c.innerHTML=h;   /* без лишней перерисовки — сообщения не «мигают» */
+   c.classList.add("anim");if(!first)c.querySelectorAll("[data-k]").forEach((e,i)=>{if(!prev.has(e.dataset.k))e.classList.add("in")})}
+  /* бот «печатает», пока не наступило время ответа */
+  let ty=c.querySelector(".typing");if(wait.length){if(!ty){c.insertAdjacentHTML("beforeend",'<div class="msg bot typing in" aria-label="…"><i></i><i></i><i></i></div>');sc()}else c.appendChild(ty);
+   clearTimeout(chT);chT=setTimeout(()=>{draw();sc()},Math.max(40,Math.min(...wait)-now+40))}else if(ty)ty.remove();
   const s=$("#bcs");if(s)s.textContent=T(op?"Оператор подключён — ответит здесь в чате":"Отвечу на частые вопросы сразу, а если нужно — позову оператора");
   const i=$("#cm");if(i)i.placeholder=T(op?"Напишите сообщение":"Задайте вопрос");drawQ()};
  set(`<div class="chatpg">${bk}<div class="cht"><h3>Чат с поддержкой</h3><a class="tgc" target="_blank" href="https://t.me/Abso1ute_Shop">Telegram</a></div><div class="botcard"><div class="botav"><i class="ant"></i><div class="face"><b></b><b></b></div></div><div><b>Поддержка ABSO1UTE</b><span id="bcs" data-noi18n></span></div></div><div class="chat" id="cl"></div><div id="qrw"></div><div class="cin"><input class="inp" id="cm" placeholder="Задайте вопрос" autocomplete="off"><button class="snd" id="cs2" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>`);
  const send=()=>{const t=$("#cm").value.trim();if(!t)return;$("#cm").value="";
   if(!opOn()){const L=ls.g(fkey,[])||[],ts=Date.now();L.push({f:"me",t,ts});
    if(/оператор|менеджер|живой человек|operator|manager|operatorni/i.test(t)){ls.s(fkey,L.slice(-60));draw();sc();callOp();return}
-   const k=faqFind(t);L.push(k>=0?{f:"bot",faq:k,ts:ts+1}:{f:"bot",nf:1,ts:ts+1});ls.s(fkey,L.slice(-60));draw();sc();return}
+   const k=faqFind(t);L.push(k>=0?{f:"bot",faq:k,ts:ts+CH_DLY}:{f:"bot",nf:1,ts:ts+CH_DLY});ls.s(fkey,L.slice(-60));draw();sc();return}
   const l=ls.g(key,[])||[],lb=[...l].reverse().find(m=>m.a);l.push({f:"me",t,ts:Date.now()});ls.s(key,l);draw();sc();
   if(API){api("/support",{text:t}).then(r=>{if(!r)toast("Нет связи с сервером. Попробуйте позже");else if(!r.ok)toast(r.err||"Не удалось отправить");pull()});return}
   if(!lb||Date.now()-lb.ts>6e5)setTimeout(()=>{const x=ls.g(key,[]);x.push({f:"bot",a:1,ts:Date.now(),t:"Спасибо за сообщение! Пару минут — и модератор свяжется с вами."});ls.s(key,x);draw();sc()},700)};
  draw();poll();
  $("#cs2").onclick=send;$("#cm").onkeydown=e=>{if(e.key==="Enter")send()};let qT=0;$("#cm").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{const w=$("#qrw"),k=w&&w._k;drawQ();if(w&&w._k!==k)sc()},160)});return}
 }
+/* чат поддержки: бот «печатает» перед ответом; без анимаций, если в системе включено «уменьшить движение» */
+const CH_RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),CH_DLY=CH_RM?1:700;
 /* избранное и «1 день» */
 function toggleFav(id,col){fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];if(fav.includes(id)&&col)favC[id]=col;else if(!fav.includes(id))delete favC[id];ls.s("favc",favC);ls.s("fav",fav);renderAll();if($("#ovf2").classList.contains("on"))renderFavPage();else toast(fav.includes(id)?"Добавлено в избранное":"Убрано из избранного")}
 function openList(t,l,e){closeAll();$("#lt").textContent=t;feedSet($("#lg"),l,'<div class="empty">'+e+'</div>');$("#ovl").classList.add("on")}
