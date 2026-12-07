@@ -671,6 +671,12 @@ html body .trk-s i{width:28px;height:28px}
 .olp img{width:100%;height:100%;object-fit:cover;display:block}
 .olp em{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:800;padding:1px 5px;border-radius:7px;background:var(--fg);color:var(--bg)}
 .olt{display:flex;flex-direction:column;gap:2px;min-width:0}.olt b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.olt small{font-size:12.5px;color:var(--mut)}
+.pfbx{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--acc);border-radius:16px;background:var(--card);margin:10px 0 8px;animation:pfin .35s cubic-bezier(.2,.9,.3,1) both}
+@keyframes pfin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.pfbi{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none;background:var(--brd)}.pfbi img{width:100%;height:100%;object-fit:cover;display:block}
+.pfbt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.pfbt b{font-size:15px}.pfbt small{font-size:12.5px;color:var(--mut)}
+.pfbc{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--brd);color:var(--fg);font-size:15px;cursor:pointer}
+.pfbn{display:block;width:100%;margin:0 0 12px;padding:11px;border-radius:12px;border:1px solid var(--brd);background:transparent;color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
 .pcx{display:flex;gap:11px;align-items:flex-start;margin:12px 0;padding:12px 13px;border-radius:14px;border:1px solid var(--brd);background:var(--card);cursor:pointer;font-size:13.5px;line-height:1.45;color:var(--fg);-webkit-tap-highlight-color:transparent;transition:border-color .2s}
 .pcx input{position:absolute;opacity:0;pointer-events:none}
 .pcx i{flex:none;width:22px;height:22px;border-radius:7px;border:1.6px solid var(--mut);margin-top:1px;position:relative;transition:background .18s,border-color .18s}
@@ -2695,7 +2701,7 @@ function openCam(){closeAll();let img="";
   const rr=await api("/photoreq",{img,note},90000);busy(false);
   if(!rr)return toast("Нет связи с сервером. Попробуйте позже");if(!rr.ok)return toast(rr.err||"Не удалось отправить");
   const list=(rr.found||[]).map(f=>{let p=PRODUCTS.find(x=>String(x.id)===String(f.id));if(!p&&f.p&&f.p.name){p=mapP(f.p);PRODUCTS.push(p)}return p}).filter(p=>p&&!p.hide&&!p.hidden);   // товар может прийти с сервера, даже если каталог в телефоне устарел
-  if(list.length)return found(list,note);
+  if(list.length||(rr.like||[]).length)return pfShow(rr.found||[],rr.like||[],img,note);
   if(!rr.sent){busy(true);const ok=await force(note);busy(false);if(!ok)return}else logReq(note);
   sent()}
  form();$("#ovc").classList.add("on")}
@@ -2801,7 +2807,27 @@ function feedMore(el){const f=FEED.get(el);if(!f||f.busy||f.n>=f.l.length)return
  for(const p of nx.slice(0,need)){const im=new Image();im.decoding="async";im.onload=im.onerror=()=>{if(++got>=need)fin()};if(p.img)im.src=p.img;else im.onload()}
  if(!need)fin();setTimeout(fin,1500)}
 function feedChk(el){const ld=el.nextElementSibling;if(!ld||!ld.classList.contains("cgl")||ld.hidden)return;const r=ld.getBoundingClientRect();if(r.width&&r.top<innerHeight+120&&r.bottom>0)feedMore(el)}
-renderCat=function(){$$("#chips .chip").forEach(c=>c.classList.toggle("on",c.dataset.c===cat));const l=PRODUCTS.filter(p=>inCat(p,cat)&&passF(p)&&(!Q||((p.name||"")+" "+(p.ruName||"")).toLowerCase().includes(Q)));if(F.sort==="asc")l.sort((a,b)=>pMin(a)-pMin(b));if(F.sort==="desc")l.sort((a,b)=>pMin(b)-pMin(a));const fn=(F.min||F.max?1:0)+(F.sort?1:0)+F.sizes.length+F.colors.length+(F.stock?1:0)+(F.fast?1:0);{const fb=$("#fb");if(fb){fb.textContent=fn?"Фильтр · "+fn:"Фильтр";fb.classList.toggle("on",!!fn)}}{const g=$("#cg"),sig=cat+"|"+Q+"|"+JSON.stringify(F);feedSet(g,l,(fn||Q)&&PRODUCTS.some(p=>inCat(p,cat))?'<div class="empty">Ничего не найдено</div>':emptyT(),!!g&&g.dataset.sig===sig,p=>card(p,0,0,fIdx(p)));if(g)g.dataset.sig=sig}};
+renderCat=function(){if(cat==="pf"&&PF)return pfRender();if(cat==="pf")cat="all";if(PF||$("#pfb"))pfOff();$$("#chips .chip").forEach(c=>c.classList.toggle("on",c.dataset.c===cat));const l=PRODUCTS.filter(p=>inCat(p,cat)&&passF(p)&&(!Q||((p.name||"")+" "+(p.ruName||"")).toLowerCase().includes(Q)));if(F.sort==="asc")l.sort((a,b)=>pMin(a)-pMin(b));if(F.sort==="desc")l.sort((a,b)=>pMin(b)-pMin(a));const fn=(F.min||F.max?1:0)+(F.sort?1:0)+F.sizes.length+F.colors.length+(F.stock?1:0)+(F.fast?1:0);{const fb=$("#fb");if(fb){fb.textContent=fn?"Фильтр · "+fn:"Фильтр";fb.classList.toggle("on",!!fn)}}{const g=$("#cg"),sig=cat+"|"+Q+"|"+JSON.stringify(F);feedSet(g,l,(fn||Q)&&PRODUCTS.some(p=>inCat(p,cat))?'<div class="empty">Ничего не найдено</div>':emptyT(),!!g&&g.dataset.sig===sig,p=>card(p,0,0,fIdx(p)));if(g)g.dataset.sig=sig}};
+/* поиск по фото: найденные и похожие — в каталоге */
+var PF=null;
+function pfOff(){PF=null;const b=document.getElementById("pfb");if(b)b.remove();if(cat==="pf")cat="all"}
+function pfShow(found,like,img,note){
+ const mp=f=>{let p=PRODUCTS.find(x=>String(x.id)===String(f.id));if(!p&&f.p&&f.p.name){p=mapP(f.p);PRODUCTS.push(p)}return p&&!p.hide&&!p.hidden?p:null};
+ const a=(found||[]).map(mp).filter(Boolean),ids=new Set(a.map(p=>String(p.id))),b=(like||[]).map(mp).filter(p=>p&&!ids.has(String(p.id)));
+ PF={l:[...a,...b],same:a.length,img,note,k:Date.now()};
+ closeAll();if(Q){Q="";const cs=$("#cs");if(cs)cs.value=""}cat="pf";renderCat();go("catalog")}
+function pfRender(){
+ $$("#chips .chip").forEach(c=>c.classList.remove("on"));const g=$("#cg");if(!g)return;
+ let b=document.getElementById("pfb");if(!b){b=document.createElement("div");b.id="pfb";b.setAttribute("data-noi18n","");g.parentNode.insertBefore(b,g)}
+ const L3=(r,e,u)=>LANG==="en"?e:LANG==="uz"?u:r,n=PF.l.length,s1=PF.same,more=n>s1;
+ const nt=L3("Не то — поищите для меня","Not it — find it for me","Bu emas — men uchun qidiring");
+ b.innerHTML=`<div class="pfbx"><span class="pfbi">${PF.img?`<img src="${PF.img}" alt="">`:""}</span><span class="pfbt"><b>${L3("По вашему фото","From your photo","Rasmingiz bo'yicha")}</b><small>${s1?L3("Нашли этот товар"+(more?" и похожие":""),"Found this item"+(more?" and similar ones":""),"Shu tovar topildi"+(more?" va o'xshashlari":"")):L3("Похожие товары","Similar items","O'xshash tovarlar")} · ${n}</small></span><button class="pfbc" aria-label="Закрыть">✕</button></div><button class="pfbn">${nt}</button>`;
+ const sig="pf"+PF.k;feedSet(g,PF.l,'<div class="empty">'+L3("Ничего не найдено","Nothing found","Hech narsa topilmadi")+'</div>',g.dataset.sig===sig,p=>card(p,0,0,fIdx(p)));g.dataset.sig=sig;
+ b.querySelector(".pfbc").onclick=()=>{pfOff();renderCat()};
+ b.querySelector(".pfbn").onclick=async()=>{const bt=b.querySelector(".pfbn");if(bt.disabled)return;bt.disabled=true;bt.textContent="…";
+  const r=await api("/photoreq",{img:PF.img,note:PF.note,force:1},30000);
+  if(r&&r.ok){toast(L3("Запрос отправлен — поищем и сообщим","Request sent — we'll look and let you know","So'rov yuborildi — qidirib, xabar beramiz"));pfOff();renderCat()}
+  else{bt.disabled=false;bt.textContent=nt;toast(r&&r.err||L3("Нет связи с сервером","No connection","Server bilan aloqa yo'q"))}}}
 function drawF(){const CS=cat==="cases",sizes=[...new Set(PRODUCTS.filter(p=>CS?p.cat==="cases":p.cat!=="cases").flatMap(p=>p.sizes||[]))],cols=(()=>{const h=new Set(F.colors);PRODUCTS.forEach(p=>{if(inCat(p,cat))pcolors(p).forEach(c=>bcols(c).forEach(b=>h.add(b)))});return BCOL.filter(c=>h.has(c))})();
  const ch=(k,arr)=>arr.map(x=>`<button class="chip${F[k].includes(x)?" on":""}" data-fk="${k}" data-fv="${esc(x)}">${k==="colors"?SW(x):""}${esc(x)}</button>`).join("");
  $("#fbody").innerHTML=`<h3>Фильтры</h3>${cols.length?`<p class="fl">Цвет</p><div class="chips">${ch("colors",cols)}</div>`:""}<p class="fl">Цена, сум</p><div class="sr"><input class="inp" id="fmin" type="number" inputmode="numeric" placeholder="От" value="${F.min}"><input class="inp" id="fmax" type="number" inputmode="numeric" placeholder="До" value="${F.max}"></div><div class="sr" style="margin-top:14px"><button class="btn" id="frs" style="margin:0;background:var(--card);color:var(--fg)">Сбросить</button><button class="btn d" id="fok" style="margin:0;flex:1;text-align:center">Показать</button></div>`;
@@ -2810,8 +2836,8 @@ function drawF(){const CS=cat==="cases",sizes=[...new Set(PRODUCTS.filter(p=>CS?
  $$("#fbody [data-fs]").forEach(b=>b.onclick=()=>{rd();F.sort=b.dataset.fs;drawF()});
  $$("#fbody [data-ft]").forEach(b=>b.onclick=()=>{rd();F[b.dataset.ft]=!F[b.dataset.ft];drawF()});
  $("#frs").onclick=()=>{F=F0();drawF()};$("#fok").onclick=()=>{rd();closeAll();renderCat();go("catalog")}}
-$("#cs").oninput=e=>{Q=e.target.value.trim().toLowerCase();renderCat()};
-$("#fb").onclick=()=>{closeAll();drawF();$("#ovf").classList.add("on")};
+{let cst=0;$("#cs").oninput=e=>{const v=e.target.value.trim().toLowerCase();clearTimeout(cst);cst=setTimeout(()=>{if(cat==="pf")pfOff();else if(v===Q)return;Q=v;renderCat()},v?260:60)}}   /* каталог — после паузы в наборе: буквы появляются сразу */
+$("#fb").onclick=()=>{if(cat==="pf"){pfOff();renderCat()}closeAll();drawF();$("#ovf").classList.add("on")};
 /* отзывы */
 let revs=ls.g("revs",[{n:"Abso1ute Shop",t:"Станьте первым, кто оставит отзыв!"}]);
 const drawR=()=>$("#rv").innerHTML=revs.map(r=>`<div><b>${r.n}</b><p style="margin-top:6px;color:#444">${r.t}</p></div>`).join("");
