@@ -2957,12 +2957,16 @@ if(!navigator.onLine)netBar(true);
 /* ===== кнопка «Назад» телефона / браузера: шаг назад по экранам сайта, а не выход с сайта =====
    Каждый переход (вкладка, товар, корзина, оформление, разделы профиля, поиск…) записывается в историю браузера.
    «Назад» возвращает предыдущий экран; открытое поверх окно (фото на весь экран, выбор размера, подтверждение, меню)
-   просто закрывается. С сайта «Назад» уводит только с самого первого экрана. */
+   просто закрывается. С сайта «Назад» уводит только с самого первого экрана.
+   Важно (Chrome, Android): после «Назад» новую запись можно добавлять только после нового нажатия на экран.
+   Иначе Chrome помечает все записи сайта «пропускать», и следующее «Назад» закрывает приложение. */
 (function(){
  if(!window.history||!history.pushState)return;
  try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}
  const isOn=id=>{const e=document.getElementById(id);return !!(e&&e.classList.contains("on"))};
  const AUTH="#lcd,#atg,#rcd,#agn,#fid,#tgw",AUTH_DEEP="#lcd,#rcd,#agn,#fid,#tgw";
+ const POPS=".cfm.on,.vsh.on,.zv.on,.lbx";
+ const popOn=()=>!!(document.querySelector(POPS)||$("#nav").classList.contains("m")||$("#dd").classList.contains("open"));
  function navState(){const s={};
   if(isOn("ovp")){s.b="p";s.pv=$("#pbody").querySelector(AUTH)?"auth":(PV||"")}
   else if(isOn("ovf2"))s.b="f";else if(isOn("dr"))s.b="c";else s.b="h";
@@ -2970,17 +2974,31 @@ if(!navigator.onLine)netBar(true);
   if(s.m==="ovs")s.q=($("#si").value||"").trim();
   if(s.m==="ovo"&&$("#ob .okx"))s.done=1;
   if(isOn("ovx")&&CURP)s.x=CURP;
+  if(popOn())s.u=1;
   return s}
  const key=s=>JSON.stringify([s.b,s.pv||"",s.m||"",s.done||0,s.x||0]);
  let busy=0,timer=0,cur=navState();
- function sync(){timer=0;if(busy)return;const s=navState();if(key(s)===key(cur))return;const was=cur;cur=s;
-  // вход выполнен или заказ оформлен — экран входа / форму заказа в истории не оставляем
-  if((was.pv==="auth"&&s.b==="p"&&s.pv!=="auth")||(was.m==="ovo"&&s.m==="ovo"&&s.done))history.replaceState({abs:1,nav:s},"");
-  else history.pushState({abs:1,nav:s},"")}
+ // tapOK — было нажатие на экран после последнего шага по истории; puTop — сейчас открыта запись всплывающего окна
+ let tapOK=1,puTop=0,self=0,selfT=0;
+ ["pointerup","click","keydown"].forEach(t=>window.addEventListener(t,e=>{if(e.isTrusted)tapOK=1},true));
+ const rep=s=>history.replaceState({abs:1,nav:s},"");
+ const add=(s,pu)=>{if(tapOK){history.pushState(pu?{abs:1,nav:s,pu:1}:{abs:1,nav:s},"");puTop=pu?1:0;return 1}rep(s);return 0};
+ // свой шаг по истории (убрать запись закрытого окна / вернуться на запись экрана) — его popstate не обрабатываем
+ const selfGo=d=>{self=1;clearTimeout(selfT);selfT=setTimeout(()=>{self=0},1500);d<0?history.back():history.forward()};
+ function sync(){timer=0;if(busy||self)return;const s=navState();if(key(s)===key(cur)&&!s.u===!cur.u)return;const was=cur;cur=s;
+  if(key(s)===key(was)){   // тот же экран: открылось / закрылось всплывающее окно
+   if(s.u&&!was.u){if(tapOK)add(s,1)}
+   else if(!s.u&&puTop){puTop=0;selfGo(-1)}   // закрыли крестиком — убираем его запись
+   return}
+  // вход выполнен или заказ оформлен — экран входа / форму заказа в истории не оставляем; запись окна заменяем новым экраном
+  if(puTop||(was.pv==="auth"&&s.b==="p"&&s.pv!=="auth")||(was.m==="ovo"&&s.m==="ovo"&&s.done)){puTop=0;rep(s)}
+  else add(s,0)}
  const later=()=>{if(!timer)timer=setTimeout(sync,30)};
  const mo=new MutationObserver(later);
- [...document.querySelectorAll(".ov"),$("#dr")].forEach(el=>el&&mo.observe(el,{attributes:true,attributeFilter:["class"]}));
+ [...document.querySelectorAll(".ov"),$("#dr"),$("#nav"),$("#dd")].forEach(el=>el&&mo.observe(el,{attributes:true,attributeFilter:["class"]}));
  ["#pbody","#ob","#pm"].forEach(s=>{const el=$(s);if(el)mo.observe(el,{childList:true})});
+ // всплывающие окна добавляются в body и получают класс «on» чуть позже — следим и за ними
+ new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)if(n.nodeType===1&&n.classList&&(n.classList.contains("cfm")||n.classList.contains("vsh")||n.classList.contains("zv")))mo.observe(n,{attributes:true,attributeFilter:["class"]});later()}).observe(document.body,{childList:true});
  // всплывающие окна поверх экрана: «Назад» закрывает только их
  function closePopup(){
   const cf=document.querySelector(".cfm.on");if(cf){const b=cf.querySelector('[data-cf="0"]');b?b.click():cf.remove();return 1}
@@ -3006,23 +3024,27 @@ if(!navigator.onLine)netBar(true);
   if(s.x){if(!(isOn("ovx")&&CURP===s.x)&&PRODUCTS.some(p=>p.id===s.x))openP(s.x)}
   else if(isOn("ovx"))$("#ovx").classList.remove("on")}
  window.addEventListener("popstate",e=>{
-  clearTimeout(timer);timer=0;
-  const here=cur;
+  clearTimeout(timer);timer=0;tapOK=0;
+  if(self){self=0;clearTimeout(selfT);puTop=0;cur=navState();rep(cur);return}
+  const here=cur,leftPu=puTop;puTop=0;
   // 1) открыто окно поверх экрана (или шаг кода входа) — закрываем его и остаёмся на этом экране
   let stay=closePopup();
   if(!stay&&isOn("ovp")){const deep=$("#pbody").querySelector(AUTH_DEEP),bk=$("#bk");if(deep&&bk){bk.click();stay=1}}
-  if(stay){history.pushState({abs:1,nav:here},"");return}
+  if(stay){
+   setTimeout(()=>{cur=navState();if(leftPu)rep(cur)},0);   // ушли с записи окна — мы уже на записи экрана
+   if(!leftPu)selfGo(1);   // у окна не было своей записи — возвращаемся шагом вперёд, новую запись не добавляем
+   return}
   // 2) обычный шаг назад — восстанавливаем предыдущий экран
   const target=e.state&&e.state.abs&&e.state.nav?e.state.nav:{b:"h"};
   busy=1;try{restore(target)}catch(err){try{closeAll()}catch(x){}}
-  setTimeout(()=>{busy=0;const s=navState();const same=key(s)===key(here);cur=s;history.replaceState({abs:1,nav:s},"");
+  setTimeout(()=>{busy=0;const s=navState();const same=key(s)===key(here);cur=s;rep(s);
    // этот шаг ничего не поменял на экране (например, заказ уже оформлен) — идём ещё на шаг назад
    if(same)history.back()},150)});
  // ссылки «Главная» и логотип — без «#home» в адресе (иначе лишний шаг в истории)
  $$('a[href="#home"]').forEach(a=>a.addEventListener("click",ev=>{ev.preventDefault();closeAll();try{window.scrollTo({top:0,behavior:"smooth"})}catch(x){window.scrollTo(0,0)}}));
  // текст поиска запоминаем в текущем шаге — «Назад» из товара вернёт те же результаты
- const si=$("#si");if(si)si.addEventListener("input",()=>{if(isOn("ovs")&&!busy){cur=navState();history.replaceState({abs:1,nav:cur},"")}});
- history.replaceState({abs:1,nav:cur},"");
+ const si=$("#si");if(si)si.addEventListener("input",()=>{if(isOn("ovs")&&!busy){cur=navState();history.replaceState(puTop?{abs:1,nav:cur,pu:1}:{abs:1,nav:cur},"")}});
+ rep(cur);
 })();
 /* «Потяни вниз — обновится»: тянем сверху страницы, круг со стрелкой едет за пальцем; отпустил ниже отметки — страница обновляется */
 (function(){if(!("ontouchstart" in window))return;
