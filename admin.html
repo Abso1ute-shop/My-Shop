@@ -748,7 +748,7 @@ function balP(nick){
  const u=U.find(x=>x.nick===nick)||{nick,bal:0,bon:0},sh=document.createElement("div");sh.className="sheet";document.body.appendChild(sh);
  sh.innerHTML=`<div class="in"><div class="r"><h2>@${esc(nick)}</h2><button class="g" id="cl">Закрыть</button></div><div class="mu">Текущий баланс</div><div class="bal" style="margin-bottom:16px">${fmt(u.bal)}</div><span class="lb">Сумма, сум</span><input id="am" type="number" inputmode="numeric" placeholder="50000"><div class="bar"><button class="b" id="pl">Пополнить</button><button class="b r" id="mi">Списать</button></div><p class="mu">Клиент получит сообщение об изменении баланса в чате на сайте.</p>
  <div class="bzn"><div class="r"><b>🎁 Бонусы</b><b class="bzv" id="bzv">${u.bon||0}</b></div>
- <div class="bzq">${[50,100,200,500].map(v=>`<button class="g" data-bq1="${v}">${v}</button>`).join("")}</div>
+ <div class="bzq">${[50,100,500,1000].map(v=>`<button class="g" data-bq1="${v}">${v}</button>`).join("")}</div>
  <span class="lb">Сколько бонусов</span><input id="bza" type="number" inputmode="numeric" placeholder="100">
  <span class="lb">Причина (покупатель увидит в уведомлении)</span><input id="bzw" placeholder="Например: подарок за отзыв в Instagram">
  <div class="bar"><button class="b" id="bzp">Начислить</button><button class="b r" id="bzm">Списать</button></div>
@@ -797,7 +797,7 @@ function bqCard(x){
 function dBon(){
  const L=(BQ&&BQ.items)||[],log=(BQ&&BQ.log)||[],act=L.filter(x=>x.st==="wait"||(x.kind==="gift"&&x.st==="В пути")),old=L.filter(x=>!act.includes(x));
  const why=bWhy;
- $("#v").innerHTML=`<div class="card bqh"><b>Бонусы покупателей</b><div class="mu">Отзыв на 5 звёзд — +100 · промокод — 200 · подарок-сюрприз — 500</div></div>
+ $("#v").innerHTML=`<div class="card bqh"><b>Бонусы покупателей</b><div class="mu">Отзыв на 5 звёзд — +100 · промокод — 500 · подарок-сюрприз — 1 000</div></div>
  <h3 class="bqt">Заявки${act.length?" · "+act.length:""}</h3>${act.length?act.map(bqCard).join(""):'<div class="empty">Новых заявок нет</div>'}
  <h3 class="bqt">Бонусы покупателей</h3><div class="card"><input id="bsq" placeholder="Найти покупателя: ник или имя" autocapitalize="off" spellcheck="false" value="${esc(bSq)}"><div id="bul">${bUsers()}</div></div>
  ${old.length?`<h3 class="bqt">Выполненные</h3>${old.slice(0,40).map(bqCard).join("")}`:""}

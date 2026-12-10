@@ -2352,8 +2352,8 @@ function lxTxt(x){const en=LANG==="en",uz=LANG==="uz";
  return`<small class="olxw">✕ ${en?"Cancelled":uz?"Bekor qilindi":"Отменён"}${x.why?`: <span data-noi18n>${esc(x.why)}</span>`:""}</small>`+
   (x.back?`<small class="olxb">↩ ${fmt(x.back)} ${en?"returned to your balance":uz?"balansingizga qaytarildi":"вернули на ваш баланс"}</small>`:
    x.man?`<small class="olxb">↩ ${en?"We will refund":uz?"Qaytaramiz":"Вернём переводом"}: ${fmt(x.man)}</small>`:"")}
-/* ===================== Бонусы: 100 за отзыв; 200 → промокод, 500 → подарок-сюрприз ===================== */
-const BONC={rv:100,promo:200,gift:500};
+/* ===================== Бонусы: 100 за отзыв; 500 → промокод, 1000 → подарок-сюрприз ===================== */
+const BONC={rv:100,promo:500,gift:1000};
 const bonW=n=>{n=Math.abs(+n||0);if(LANG==="en")return n===1?"bonus":"bonuses";if(LANG==="uz")return"bonus";const a=n%10,b=n%100;return a===1&&b!==11?"бонус":a>=2&&a<=4&&(b<12||b>14)?"бонуса":"бонусов"};
 const bonN=n=>(+n||0).toLocaleString("ru-RU").replace(/ /g," ");
 const bonMiss=n=>LANG==="en"?`${bonN(n)} more`:LANG==="uz"?`Yana ${bonN(n)}`:`Ещё ${bonN(n)}`;
@@ -2389,7 +2389,7 @@ function drawBonus(set,bk,u){
  const m1=Math.min(1,b/BONC.promo)>=1,m2=b>=BONC.gift;
  set(`${bk}<h3>Бонусы</h3>
  <div class="pcard bonc"><span class="bcl">Ваши бонусы</span><b class="bonbig bonnum" data-noi18n>${bonN(b)}</b>
-  <div class="bprog" style="--p:${Math.min(1,b/BONC.gift)}"><i></i><span class="bm${m1?" on":""}" style="left:${BONC.promo/BONC.gift*100}%"><em></em><small><b data-noi18n>${BONC.promo}</b> <span>Промокод</span></small></span><span class="bm end${m2?" on":""}" style="left:100%"><em></em><small><b data-noi18n>${BONC.gift}</b> <span>Подарок</span></small></span></div></div>
+  <div class="bprog" style="--p:${Math.min(1,b/BONC.gift)}"><i></i><span class="bm${m1?" on":""}" style="left:${BONC.promo/BONC.gift*100}%"><em></em><small><b data-noi18n>${bonN(BONC.promo)}</b> <span>Промокод</span></small></span><span class="bm end${m2?" on":""}" style="left:100%"><em></em><small><b data-noi18n>${bonN(BONC.gift)}</b> <span>Подарок</span></small></span></div></div>
  <p class="fl">Как получить бонусы</p>
  <div class="grp bhow"><div class="bhr"><span class="bhi">${SV(STAR_I)}</span><div><b>Оставьте отзыв о полученном товаре</b><small>+100 бонусов за отзыв на 5 звёзд</small></div></div><div class="bhr"><span class="bhi">${SV(CAM_I)}</span><div><b>Добавьте фото товара</b><small>Отзыв с фото помогает другим покупателям</small></div></div>${can.length?`<button class="btn d" id="brv">Оставить отзыв</button>`:`<p class="bhn">Отзыв можно оставить, когда заказ получен — нажмите «Получил товар» в «Мои заказы»</p>`}</div>
  <p class="fl">Обменять бонусы</p>
@@ -2428,7 +2428,7 @@ async function gotOrder(id,bt){if(bt.disabled)return;bt.disabled=true;const sp=b
  const r=await api("/order/got",{id});if(!r||!r.ok){bt.disabled=false;if(sp)sp.textContent=T("Получил товар");return toast(r?r.err||"Ошибка":"Нет связи с сервером")}
  await syncMe();if(PV==="orders")drawAcc("orders");
  const pids=(r.pids||[]).filter(pid=>PRODUCTS.some(p=>p.id===pid));
- const sh=bSheet(`<div class="bsk thx"><span class="bsc">${SV(GIFT_I)}</span><b>Спасибо за покупку!</b><p>Оставьте, пожалуйста, отзыв с фото товара — за отзыв на 5 звёзд мы дарим вам 100 бонусов.</p><div class="bth"><span><b data-noi18n>100</b><small>бонусов за 5 звёзд</small></span><span><b data-noi18n>200</b><small>промокод на скидку</small></span><span><b data-noi18n>500</b><small>подарок-сюрприз</small></span></div>${pids.length?'<button class="btn d" id="bgrv">Оставить отзыв</button>':""}<button class="vsame" data-bsx>Позже</button></div>`);
+ const sh=bSheet(`<div class="bsk thx"><span class="bsc">${SV(GIFT_I)}</span><b>Спасибо за покупку!</b><p>Оставьте, пожалуйста, отзыв с фото товара — за отзыв на 5 звёзд мы дарим вам 100 бонусов.</p><div class="bth"><span><b data-noi18n>100</b><small>бонусов за 5 звёзд</small></span><span><b data-noi18n>${bonN(BONC.promo)}</b><small>промокод на скидку</small></span><span><b data-noi18n>${bonN(BONC.gift)}</b><small>подарок-сюрприз</small></span></div>${pids.length?'<button class="btn d" id="bgrv">Оставить отзыв</button>':""}<button class="vsame" data-bsx>Позже</button></div>`);
  const g=sh.d.querySelector("#bgrv");if(g)g.onclick=()=>{sh.close();RVTOK={k:"",pids,done:[]};closeAll();setTimeout(rvNext,200)}}
 function orderCard(o){
  const cg=o.cargo;let box="";
