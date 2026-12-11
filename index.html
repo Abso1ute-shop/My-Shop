@@ -1568,6 +1568,92 @@ html body .crtf{border-top:1px solid var(--line)!important;padding-top:14px!impo
 @keyframes chDot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:.85;transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.chat.anim .msg.in,.chat .msg.typing i{animation:none}}
 
+
+/* ===================== ПК-ВЕРСИЯ (широкий экран с мышью) ===================== */
+#pside{display:none}
+@media (min-width:861px) and (hover:hover){
+ /* шапка видна всегда: и на главной, и в профиле, избранном, корзине, товаре */
+ html body>header,html.pgx body>header{display:flex!important;position:sticky;top:0;height:68px;box-sizing:border-box;padding:0 40px!important;justify-content:flex-start!important;gap:0;z-index:50}
+ body.cart-open header,body.cart-open main{transform:none!important}
+ header:has(.lgsw.open){z-index:120}
+ html body{padding-bottom:28px!important}
+ header .logo{flex:none}
+ header .icons{display:flex!important;margin-left:28px}
+ header .icons>*:not(#bs){display:none!important}
+ header #bs{width:44px;height:42px;border-radius:14px;background:var(--card);color:var(--mut);display:flex;align-items:center;justify-content:center;gap:10px;padding:0 13px;box-sizing:border-box;border:1px solid var(--line);transition:border-color .2s,color .2s,background .2s}
+ header #bs:hover{transform:none;color:var(--fg);border-color:rgba(var(--acc-rgb),.55)}
+ header #bs svg{width:19px;height:19px;flex:none}
+ /* нижнее меню → меню в шапке справа */
+ html body .bar{position:fixed!important;top:0!important;bottom:auto!important;left:auto!important;right:118px!important;height:68px!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;opacity:1!important;display:flex!important;align-items:center!important;gap:4px;overflow:visible!important;z-index:60;pointer-events:auto!important}
+ html body .bar::before,html body .bar .bind{display:none!important}
+ html body .bar .bb{flex:none!important;flex-direction:row!important;align-items:center;gap:0;padding:0 12px!important;height:42px;border-radius:14px!important;font:600 0/1 var(--fb)!important;opacity:.62;cursor:pointer}
+ html body .bar .bb:hover{opacity:1;background:var(--card)!important}
+ html body .bar .bb.act{opacity:1;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line)}
+ html body .bar .bb::after{display:none!important}
+ html body .bar .bb .st{height:auto;transform:none!important}
+ html body .bar .bb svg{width:21px;height:21px}
+ html body .bar .bb .cnt,html body .bar .bb #pbdg{position:static!important;order:2;margin:0 0 0 7px!important;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;font:700 10.5px/18px var(--fb)!important;display:grid;place-items:center;transform:none!important;box-shadow:none!important}
+ html body .bar .bb .cnt[hidden],html body .bar .bb #pbdg:empty{display:none!important}
+ /* страницы начинаются под шапкой */
+ html body #ovp,html body #ovf2,html body #dr,html body #ovx{top:68px!important;bottom:0!important;height:auto!important}
+ html body #ovp .md,html body #ovf2 .md{padding-bottom:56px!important}
+ html body #ovx .md{padding-bottom:48px!important}
+
+ /* профиль: две колонки */
+ html body #ovp .md{max-width:560px;padding-top:34px!important}
+ html body #ovp .md.psplit{max-width:1220px!important;display:grid!important;grid-template-columns:380px minmax(0,1fr);column-gap:40px;align-items:start;padding:30px 40px 56px!important}
+ #ovp .md.psplit>#pside{display:block;grid-column:1;grid-row:1;min-width:0}
+ #ovp .md.psplit>#pbody{grid-column:2;grid-row:1;min-width:0;padding-top:4px}
+ #ovp .md.psplit #pbody .bk.bkd{display:none!important}
+ #ovp .md.psplit #pbody>h3:first-of-type,#ovp .md.psplit #pbody>.bkd+h3{font-size:30px!important;margin:6px 0 18px}
+ #pside .row,#pside .qa button,#pside .pc-st button,#pside .bonst{cursor:pointer}
+ #pside .grp .row{padding:14px 18px}
+ #pside .grp .row:hover{background:rgba(var(--fg-rgb),.045)}
+ #pside .grp .row.cur{background:rgba(var(--acc-rgb),.12);box-shadow:inset 3px 0 0 var(--acc)}
+ #pside .qa button.cur .ri,#pside .qa button.cur svg{stroke:var(--acc)}
+ #pside .qa button.cur span{color:var(--acc);font-weight:700}
+ #pside .qa button:hover{transform:translateY(-2px)}
+ #pside .bonst.cur{box-shadow:inset 0 0 0 1.5px rgba(var(--acc-rgb),.75)}
+ #ovp .md.psplit .chatpg{min-height:calc(100vh - 68px - 150px)}
+ #ovp .md #pbody .wzb{bottom:18px}
+
+ /* избранное: широкая сетка */
+ html body #ovf2 .md{max-width:1280px!important;padding:30px 40px 56px!important}
+ html body #ovf2 .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:18px!important}
+ html body #ovf2 .empty{max-width:520px;margin:40px auto 0;padding:40px 24px}
+
+ /* корзина: слева товары, справа итог */
+ html body #dr{width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto minmax(0,1fr);column-gap:36px;align-content:stretch;padding:30px max(40px,calc(50% - 600px)) 30px!important;box-shadow:none!important}
+ html body #dr>*{grid-column:1;min-width:0}
+ html body #dr>.x{display:none!important}
+ html body #dr>.crth{grid-row:1;margin-right:0}
+ html body #dr>.csel{grid-row:2}
+ html body #dr>.items{grid-row:3;overflow-y:auto;min-height:0;padding-right:6px}
+ html body #dr>.crtf{grid-column:2;grid-row:1/span 3;align-self:start;margin:0!important;padding:22px!important;border:1px solid var(--line)!important;border-radius:22px;background:var(--card)}
+ html body #dr>.crtf .crts{margin-bottom:16px}
+ html body #dr>.crtf .btn{margin:0!important}
+ html body #dr.empty{grid-template-columns:minmax(0,1fr)}
+
+ /* поиск: большое окно, много товаров в ряд */
+ html body #ovs .md{width:min(1100px,calc(100vw - 64px))!important;max-height:86vh}
+ html body #sres{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important;gap:16px!important}
+ /* оформление заказа: окно шире, имя и телефон в один ряд */
+ html body #ovo .md{width:min(640px,calc(100vw - 64px))!important;max-height:90vh;padding:28px 30px!important}
+ #ob{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+ #ob>*{grid-column:1/-1;min-width:0}
+ #ob>#on{grid-column:1}
+ #ob>#ot{grid-column:2}
+ /* фильтры, фото-поиск — чуть шире */
+ html body #ovf .md,html body #ovc .md{width:min(520px,calc(100vw - 64px))!important}
+}
+@media (min-width:1100px) and (hover:hover){
+ html body .bar .bb{font-size:14px!important;gap:9px;padding:0 15px!important}
+ header #bs{width:220px;justify-content:flex-start}
+ header #bs::after{content:attr(aria-label);font:500 14px/1 var(--fb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (min-width:1360px) and (hover:hover){
+ header #bs{width:300px}
+}
 </style>
 </head>
 <body>
@@ -1586,7 +1672,7 @@ html body .crtf{border-top:1px solid var(--line)!important;padding-top:14px!impo
   <button class="ib dk" id="bth" aria-label="Тема"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /></svg></button>
   <button class="ib dk" id="bf2" aria-label="Избранное"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <button class="ib dk" id="bt2" aria-label="Доставка за 1 день"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 10h4l4 3v3h-8M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01"/></svg></button>
-  <button class="ib" id="bs" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  <button class="ib" id="bs" aria-label="Поиск товаров"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="ib" id="bp" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button>
   <button class="ib" id="bc" aria-label="Корзина"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg><span class="cnt" id="cc">0</span></button>
  </div>
@@ -1650,7 +1736,7 @@ html body .crtf{border-top:1px solid var(--line)!important;padding-top:14px!impo
 </div>
 
 <div class="ov" id="ovs"><div class="md"><button class="x" data-close>✕</button><h3>Поиск</h3><div class="sr"><input class="inp" id="si" placeholder="Название товара"><button class="btn d" id="sgo" style="margin:0">Найти</button></div><div class="grid" id="sres" style="grid-template-columns:1fr 1fr;margin-top:14px"></div></div></div>
-<div class="ov" id="ovp"><div class="md"><button class="x" data-close>✕</button><div id="pbody"></div></div></div>
+<div class="ov" id="ovp"><div class="md"><button class="x" data-close>✕</button><aside id="pside"></aside><div id="pbody"></div></div></div>
 <div class="ov" id="ovf2"><div class="md"><div id="fpage"></div></div></div>
 <div class="ov" id="ovo"><div class="md"><button class="x" data-close>✕</button><div id="ob"></div></div></div>
 <div class="ov" id="ovf"><div class="md"><button class="x" data-close>✕</button><div id="fbody"></div></div></div>
@@ -2236,7 +2322,7 @@ if(API&&me&&!ls.g("tok",null)){me=null;ls.s("me",null)}
 stubMe();if(API)syncMe();
 const updBal=()=>{const u=getU()[me]||{};$$(".balnum").forEach(e=>e.textContent=fmt(u.bal||0));$$(".bonnum").forEach(e=>e.textContent=bonN(u.bon))};
 if(API){let lastS=0;const tick=async()=>{const open=$("#ovp")&&$("#ovp").classList.contains("on");if(me&&ls.g("tok",null)&&!document.hidden&&(open||Date.now()-lastS>25000)){lastS=Date.now();await syncMe();updBal();if(open&&PV==="balance"){const pn=((getU()[me]||{}).tops||[]).some(t=>t.st==="wait"&&(!t.ts||Date.now()-t.ts<864e5));if(pn!==PEND)drawAcc("balance")}if(open&&PV==="notif"){const nl=ls.g("nf:"+me,[]).length;if(nl!==NFL){NFL=nl;drawAcc("notif")}}if(open&&PV==="bonus"){const sg=bonSig();if(sg!==BSIG){BSIG=sg;drawAcc("bonus")}}if(open&&(PV==="orders"||String(PV).startsWith("cargo:"))){const sg=oSig();if(sg!==OSIG){OSIG=sg;drawAcc(PV)}}}};setInterval(tick,8000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()})}
-const openPr=()=>{closeAll();if(!SWP){$("#ovp").classList.remove("noanim");drawAcc()}$("#ovp").classList.add("on");setTab(3);syncMe().then(()=>{if(PV===""&&$("#ovp").classList.contains("on"))drawAcc()})};
+const openPr=()=>{closeAll();if(!SWP){$("#ovp").classList.remove("noanim");drawAcc()}$("#ovp").classList.add("on");setTab(3);syncMe().then(()=>{if(!$("#ovp").classList.contains("on"))return;if(PV==="")drawAcc();else if(me&&$("#ovp .md").classList.contains("psplit"))drawSide()})};
 $("#bp").onclick=openPr;$("#bp2").onclick=openPr;
 var AFTER=null;const authDone=()=>{if(AFTER==="cart"&&cart.length){AFTER=null;openCart();return}if(AFTER==="orders"){AFTER=null;drawAcc("orders");return}AFTER=null;drawAcc()};
 function drawLoginCode(n,p,to){
@@ -2271,7 +2357,7 @@ function tgBtn(el,m){const set=()=>{const u=tgaUrl(tgaGet());if(u)el.href=u;retu
  el.onclick=e=>{const x=tgaGet(),u=tgaUrl(x);if(!u){e.preventDefault();toast("Нет связи с сервером. Попробуйте позже");load();return}
   el.href=u;x.ts=Date.now();x.af=AFTER||"";ls.s("tga",x);   // куда вернуть человека после входа: в корзину или к заказам
   if(m)setTimeout(()=>{if(document.body.contains(el))drawTgWait(m)},150)}}
-function drawAuth(m){const up=m==="up";
+function drawAuth(m){const up=m==="up";{const md=$("#ovp .md");if(md)md.classList.remove("psplit")}
  $("#pbody").innerHTML=`<button class="bk" id="bk">‹ Назад</button><h3>${up?"Регистрация":"Вход"}</h3>
  <p class="aut">Нажмите кнопку ниже, а в Telegram нажмите «Начать» (Start). Пароль не нужен. Если аккаунта ещё нет, он создастся сам.</p>
  ${pcBox("pca")}<a class="btn d tgb" id="tgb" target="_blank" rel="noopener">${TGICO}<span>Войти через Telegram</span></a>
@@ -2515,8 +2601,8 @@ Object.assign(IC,{search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5
 const I=n=>`<svg class="ri" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const themeHTML=()=>{const cur=document.documentElement.dataset.theme||"light";return`<div class="themes">${[["light","Белая"],["dark","Чёрная"],["gray","Серая"]].map(t=>`<button class="th${cur===t[0]?" on":""}" data-th="${t[0]}"><i class="tsw-${t[0]}"></i>${t[1]}</button>`).join("")}</div>`};
 const langHTML=()=>`<p class="fl">Язык</p><div class="themes" data-noi18n>${[["ru","Русский"],["en","English"],["uz","O'zbekcha"]].map(l=>`<button class="th${LANG===l[0]?" on":""}" data-lang="${l[0]}">${l[1]}</button>`).join("")}</div>`;
-const bindTheme=()=>{$$("#pbody [data-th]").forEach(b=>b.onclick=()=>{setTheme(b.dataset.th,1);$$("#pbody [data-th]").forEach(x=>x.classList.toggle("on",x===b))});$$("#pbody [data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang))};
-const bindNav=()=>{$$("#pbody [data-v]").forEach(b=>b.onclick=()=>drawAcc(b.dataset.v));$$("#pbody [data-act]").forEach(b=>b.onclick=()=>{closeAll();openFav()})};
+const bindTheme=()=>{const C=PTG||"#pbody";$$(C+" [data-th]").forEach(b=>b.onclick=()=>{setTheme(b.dataset.th,1);$$("#pbody [data-th],#pside [data-th]").forEach(x=>x.classList.toggle("on",x.dataset.th===b.dataset.th))});$$(C+" [data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang))};
+const bindNav=()=>{const C=PTG||"#pbody";$$(C+" [data-v]").forEach(b=>b.onclick=()=>drawAcc(b.dataset.v));$$(C+" [data-act]").forEach(b=>b.onclick=()=>{closeAll();openFav()})};
 function drawForgot(step,id){
  const bkh='<button class="bk" id="bk">‹ Назад</button>';
  if(!API){$("#pbody").innerHTML=bkh+'<h3>Восстановление</h3><p style="color:var(--mut)">Сервер не подключён.</p>';$("#bk").onclick=()=>drawAuth("in");return}
@@ -2530,7 +2616,17 @@ function drawForgot(step,id){
  $("#fok2").onclick=async()=>{const c=$("#fcd").value.trim(),p1=$("#fp1").value;if(!c)return toast("Введите код");if(p1.length<6)return toast("Пароль — минимум 6 символов");if(p1!==$("#fp2").value)return toast("Пароли не совпадают");
   const r=await api("/recover/confirm",{id,code:c,pass:p1});if(!r)return toast("Нет связи с сервером");if(!r.ok)return toast(r.err||"Ошибка");
   ls.s("tok",r.token);ls.s("authAt",Date.now());keepLogin();me=r.nick;ls.s("me",me);await syncMe();toast("Пароль изменён, вы вошли");drawAcc()}}
-function drawAcc(v){if(v==="privacy")return showPolicy();PV=v||"";if(!v)AFTER=null;const us=getU(),u=us[me]||{},set=h=>{$("#pbody").innerHTML=h;const b=$("#bk");if(b)b.onclick=()=>drawAcc()};
+/* ПК: профиль в две колонки — слева карточка и меню, справа открытый раздел */
+function DSK(){return window.matchMedia("(min-width:861px) and (hover:hover)").matches}var PTG="";
+function PTOP(v){return["orders","balance","bonus","data","addr","notif","promo","wcalc","faq","sup","about"].includes(v)}
+function markSide(){const cv=String(PV||"").startsWith("cargo:")?"orders":PV;$$("#pside [data-v]").forEach(b=>b.classList.toggle("cur",b.dataset.v===cv))}
+function drawSide(){const sv=PV,sa=AFTER;PTG="#pside";try{drawAcc0("")}finally{PTG="";PV=sv;AFTER=sa}markSide()}
+function drawAcc(v){const md=$("#ovp .md");if(v==="privacy"||!md)return drawAcc0(v);
+ if(!me||!DSK()){md.classList.remove("psplit");return drawAcc0(v)}
+ if(!v){AFTER=null;v="orders"}const pv=PV;md.classList.add("psplit");drawSide();const r=drawAcc0(v);
+ if(PTOP(v)){const b=$("#pbody #bk");if(b)b.classList.add("bkd")}
+ markSide();if(pv!==PV){const o=$("#ovp");if(o)o.scrollTop=0}return r}
+function drawAcc0(v){if(v==="privacy")return showPolicy();PV=v||"";if(!v)AFTER=null;const us=getU(),u=us[me]||{},set=h=>{$(PTG||"#pbody").innerHTML=h;if(PTG)return;const b=$("#bk");if(b)b.onclick=()=>drawAcc()};
  if(v&&!me&&["data","orders","addr","notif","balance","bonus"].includes(v)){toast("Войдите в аккаунт");drawAuth("in");return}
 if(!v){const g=!me,oc=ls.g("orders",[]).filter(o=>o.u===me&&(o.st!=="Отменён"||rePay(o))).length;
  set(`<div class="phd"><h2 class="pt">Профиль</h2><div class="phb"><button class="bell" data-v="notif" aria-label="Уведомления">${I("bell")}<i class="dot"></i></button></div></div>
@@ -2728,6 +2824,8 @@ function openCam(){closeAll();let img="";
 $("#cam").onclick=openCam;$("#pk2").onclick=()=>{closeAll();drawAcc("sup");$("#ovp").classList.add("on");setTab(3)};$("#ctac").onclick=openCam;
 
 $$(".bb[data-go]").forEach(b=>b.addEventListener("click",closeAll));
+{const lg=document.querySelector("header .logo");if(lg)lg.addEventListener("click",e=>{if(!DSK())return;e.preventDefault();if(curTab!==0||$$(".ov.on").length||$("#dr").classList.contains("on"))goTab(0);setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),30)})}
+try{window.matchMedia("(min-width:861px) and (hover:hover)").addEventListener("change",()=>{if($("#ovp").classList.contains("on")&&me)drawAcc(PV)})}catch(e){}
 $("#wgtb").onclick=()=>{closeAll();drawAcc("wcalc");$("#ovp").classList.add("on");setTab(3)};
 document.addEventListener("gesturestart",e=>e.preventDefault());
 /* свайп между вкладками: каталог → избранное → корзина → профиль */
