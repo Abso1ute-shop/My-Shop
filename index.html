@@ -2435,7 +2435,7 @@ const oSig=()=>ls.g("orders",[]).filter(o=>o.u===me).map(o=>o.id+o.st+(o.lines||
 const TIC=['<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/>','<path d="M2.5 6.5h11v10h-11zM13.5 10h4l3.5 3.2v3.3h-7.5"/><circle cx="7" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/>','<path d="M3 20V9l9-5 9 5v11"/><path d="M7 20v-7h10v7M7 16.5h10"/>','<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>','<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>','<path d="M5 12.5l4.5 4.5L19 7.5"/>'];
 const TSV=k=>`<svg viewBox="0 0 24 24">${TIC[Math.max(0,k)]}</svg>`;
 const rePay=o=>!!o&&o.st==="Отменён"&&o.cr==="pay"&&!o.del&&Date.now()-(o.crt||0)<14*864e5;   // отменён из-за неподтверждённой оплаты — можно оплатить заново
-const cgNo=o=>!!o&&!!o.cargo&&!!o.cargo.no&&!o.cargo.paid&&!o.cargo.pending&&["Ожидает оплаты карго","В пути","На складе","В пути к ПВЗ"].includes(o.st);   // чек по карго отклонён — можно оплатить заново
+const cgNo=o=>!!o&&!!o.cargo&&!!o.cargo.no&&!o.cargo.paid&&!o.cargo.pending&&!["Ожидает оплаты","Отменён","Завершён"].includes(o.st);   // чек по карго отклонён — можно оплатить заново
 function trackHTML(o){
  if(rePay(o))return'<div class="trk-c">Оплата не прошла</div>';
  if(o.st==="Отменён")return'<div class="trk-c">Заказ отменён</div>'+(o.why?`<p class="ocr"><span>Причина:</span> <b data-noi18n>${esc(o.why)}</b></p>`:"")+(o.back?`<p class="ocr"><span>Ваши средства на балансе:</span> <b>${fmt(o.back)}</b></p>`:"");
@@ -2584,7 +2584,7 @@ function badgeCounts(){
  const os=ls.g("orders",[]).filter(o=>o.u===me&&(o.st!=="Отменён"||rePay(o)||o.why||o.back));
  let seen=ls.g("oseen:"+me,null);
  if(!seen){seen={};os.forEach(o=>seen[o.id]=oKey(o));ls.s("oseen:"+me,seen)}
- const orders=os.filter(o=>seen[o.id]!==oKey(o)||(["Ожидает оплаты карго","В пути","На складе","В пути к ПВЗ"].includes(o.st)&&o.cargo&&!o.cargo.pending&&!o.cargo.paid)).length;
+ const orders=os.filter(o=>seen[o.id]!==oKey(o)||(!["Ожидает оплаты","Отменён","Завершён"].includes(o.st)&&o.cargo&&!o.cargo.pending&&!o.cargo.paid)).length;
  const bt=ls.g("bt:"+me,[]);let cs=ls.g("cseen:"+me,null);
  if(cs===null){cs=Math.max(0,...bt);ls.s("cseen:"+me,cs)}
  const nf=ls.g("nf:"+me,[]);let ns=ls.g("nseen:"+me,null);
@@ -2673,7 +2673,7 @@ if(v&&v.startsWith("repay:")){const oid=v.slice(6),o=ls.g("orders",[]).find(x=>x
   if(!r)return toast("Нет связи с сервером");if(!r.ok)return toast(r.err||"Не удалось оплатить");
   await syncMe();updBal();toast(r.st==="Оплачен"||r.st==="Оформляется"?"Заказ оплачен":"Чек отправлен — ждём подтверждения");drawAcc("orders")};return}
 if(v&&v.startsWith("cargo:")){const oid=v.slice(6),o=ls.g("orders",[]).find(x=>x.id===oid&&x.u===me);
- if(!o||!o.cargo||o.cargo.paid||o.cargo.pending||!["Ожидает оплаты карго","В пути","На складе","В пути к ПВЗ"].includes(o.st))return drawAcc("orders");
+ if(!o||!o.cargo||o.cargo.paid||o.cargo.pending||["Ожидает оплаты","Отменён"].includes(o.st))return drawAcc("orders");
  OSIG=oSig();const cg=o.cargo,pu=payUI(cg.sum,u.bal||0);
  set(`${bk}<h3>Оплата карго · №${esc(oid)}</h3><div class="pcard" style="text-align:center"><span style="color:#bbb;font-size:13px">К оплате: ${KGF(cg.kg)} кг, ${cg.type==="avia"?"авиа":"авто"}</span><b style="display:block;font:700 36px Oswald,sans-serif;margin-top:4px">${fmt(cg.sum)}</b></div>${cg.no?'<p class="trk-c" style="margin:12px 0 0">Прошлая оплата не прошла — оплатите ещё раз</p>':""}<p class="fl">Способ оплаты</p>${pu.html}<button class="btn d" id="cgp" style="width:100%;text-align:center;margin-top:14px">Оплатить карго</button>${cg.no?'<p class="mu2" style="margin-top:12px;text-align:center">Если вы уже оплатили — <a href="#" id="cgs">напишите в поддержку</a></p>':""}`);
  $("#bk").onclick=()=>drawAcc("orders");pu.bind($("#pbody"));if($("#cgs"))$("#cgs").onclick=e=>{e.preventDefault();drawAcc("sup")};
