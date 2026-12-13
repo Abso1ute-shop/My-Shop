@@ -2454,7 +2454,7 @@ const lnMix=o=>{const L=(o.lines||[]).filter(l=>l&&!l.x);return L.length>1&&L.so
 function lnChip(o,l){if(l.x||!lnMix(o))return"";const c=lnSt(o,l),r=lnRdy(o,l);
  return`<i class="ols${l.got?" g":r?" r":""}">${l.got?`<span data-noi18n>✓ ${LQ("Получен","Received","Olindi")}</span>`:esc(STT[c]||c)}</i>`}
 function olines(o){const L=(o.lines||[]).filter(l=>l&&(l.name||l.id));if(!L.length)return`<div style="margin:8px 0;line-height:1.5">${esc(o.items)}</div>`;
- return`<div class="oli">${L.map(l=>{const p=PRODUCTS.find(x=>x.id===l.id),iid=l.img||(p&&p.imgs&&p.imgs[0])||"",th=p&&(p.th||[]).includes(iid),src=iid?API+"/img/"+iid+(th?"?t=1":""):"",ex=[l.col&&LB(p,l.col),l.fit?FITT(l.fit):l.sz&&LB(p,l.sz)].filter(Boolean).join(", ");
+ return`<div class="oli">${L.map(l=>{const p=PRODUCTS.find(x=>x.id===l.id),iid=l.img||(p&&p.imgs&&p.imgs[0])||"",th=p?(p.th||[]).includes(iid):!!iid,src=iid?API+"/img/"+iid+(th?"?t=1":""):"",ex=[l.col&&LB(p,l.col),l.fit?FITT(l.fit):l.sz&&LB(p,l.sz)].filter(Boolean).join(", ");
   return`<div class="olr${l.x?" olx":""}"${p?` data-p="${p.id}"`:""}><span class="olp">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:""}${l.q>1?`<em>×${l.q}</em>`:""}</span><span class="olt"><b>${esc(p?p.name:l.name)}</b>${ex?`<small>${esc(ex)}</small>`:""}${lnChip(o,l)}${l.x?lxTxt(l.x):""}</span>${l.q>1?"":""}</div>`}).join("")}</div>`}
 /* товар отменён магазином: причина и возврат на баланс */
 function lxTxt(x){const en=LANG==="en",uz=LANG==="uz";
