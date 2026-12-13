@@ -448,9 +448,14 @@ function dProd(){
  $$("[data-st]").forEach(c=>c.onchange=async()=>{const p=P.find(x=>x.id===+c.dataset.st);const r=await call("/admin/product",{p:{...p,stock:c.checked},add:[]});if(!r||!r.ok){c.checked=!c.checked;return toast(r&&r.err||"Нет связи")}p.stock=c.checked;toast(c.checked?"В наличии":"Нет в наличии")});
 }
 function shrink(f,cb){
- const im=new Image();im.onload=()=>{let k=Math.min(1,1000/Math.max(im.width,im.height)),qu=.82,out;
-  for(let i=0;i<4;i++){const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",qu);if(out.length<800000)break;k*=.8;qu-=.08}
-  cb(out)};im.onerror=()=>cb(null);im.src=URL.createObjectURL(f);
+ const u=URL.createObjectURL(f),im=new Image();let done=false;const fin=d=>{if(done)return;done=true;URL.revokeObjectURL(u);cb(d&&d.length>100?d:null)};
+ const draw=(src,w,h)=>{let k=Math.min(1,1000/Math.max(w,h)),qu=.82,out;
+  for(let i=0;i<4;i++){const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(src,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",qu);if(out.length<800000)break;k*=.8;qu-=.08}
+  return out};
+ im.onload=()=>{try{fin(draw(im,im.width,im.height))}catch(e){fin(null)}};
+ im.onerror=async()=>{   // запасной способ открыть фото; не вышло — null (покажем сообщение)
+  try{if(!window.createImageBitmap)throw 0;const b=await createImageBitmap(f);const d=draw(b,b.width,b.height);b.close&&b.close();fin(d)}catch(e){fin(null)}};
+ im.src=u;
 }
 async function smallOf(url,mx=320){
  let bl;try{const r=await fetch(url);if(!r.ok)throw new Error("фото не загрузилось");bl=await r.blob()}catch(e){const o=WSO(url);if(!o)throw e;bl=await (await fetch(o)).blob()}
@@ -606,7 +611,14 @@ function editP(id){
   $$("[data-rm]",sh).forEach(b=>b.onclick=()=>{keep();ph.splice(+b.dataset.rm,1);render()});
   $$("[data-mk]",sh).forEach(b=>b.onclick=()=>{keep();const i=+b.dataset.mk;ph.unshift(ph.splice(i,1)[0]);render()});
   phDrag(sh,(from,to)=>{keep();ph.splice(to,0,ph.splice(from,1)[0]);render()});
-  $("#pf").onchange=e=>{keep();const fs=[...e.target.files].slice(0,10-ph.length);let n=fs.length;if(!n)return;const slots=[];fs.forEach((f,i)=>shrink(f,d=>{slots[i]=d?{data:d,url:d}:null;if(--n===0){ph.push(...slots.filter(Boolean));if(document.body.contains(sh)&&$("#fn"))soft();else render();if(ph.some(x=>!x.col))setTimeout(()=>detectCols(true),600)}}))};
+  /* новые фото: по одному, по мере готовности, сразу на экран; курсор и набранный текст в полях остаются */
+  $("#pf").onchange=async e=>{keep();const fs=[...e.target.files].slice(0,Math.max(0,10-ph.length));try{e.target.value=""}catch(x){}if(!fs.length)return;
+   const redraw=()=>{const a=document.activeElement,inF=a&&sh.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="file",key=!inF?"":a.id?"#"+a.id:a.dataset&&a.dataset.pc!=null?'[data-pc="'+a.dataset.pc+'"]':"",sel=inF&&typeof a.selectionStart==="number"?[a.selectionStart,a.selectionEnd]:null,ts=inF?a.scrollTop:0,y=sh.scrollTop;
+    keep();render();sh.scrollTop=y;if(key){const b=sh.querySelector(key);if(b){try{b.focus({preventScroll:true});if(sel)b.setSelectionRange(sel[0],sel[1]);b.scrollTop=ts}catch(x){}}}};
+   let bad=0;
+   for(const f of fs){const d=await new Promise(r=>shrink(f,r));if(!document.body.contains(sh))return;if(!d){bad++;continue}if(ph.length>=10)break;ph.push({data:d,url:d});redraw()}
+   if(bad)toast(bad===fs.length&&fs.length===1?"Не удалось открыть фото. Если это HEIC с iPhone — сохраните его как JPG и добавьте снова":`Не удалось открыть ${bad} из ${fs.length} фото. Если это HEIC с iPhone — сохраните их как JPG и добавьте снова`,6000);
+   if(ph.some(x=>!x.col))setTimeout(()=>detectCols(true),bad?6500:600)};
   $("#sv").onclick=async()=>{keep();const price=Math.round(+p.price);
    if(!p.name.trim())return toast("Введите название");if(!(price>0))return toast("Введите цену");if(p.cat==="cases"&&!(p.sizes||[]).length)return toast("Выберите хотя бы одну модель iPhone");if(Math.round(+$("#fdc").value)>90)return toast("Скидка — не больше 90%");{const s=Math.round(+$("#fds").value)||0;if(s>0&&s>=price)return toast("Цена со скидкой должна быть меньше обычной цены");if(s>0&&s<price*.1)return toast("Скидка — не больше 90%")}
    const btn=$("#sv");btn.disabled=true;const T0=Date.now(),tick=()=>{btn.textContent="Сохраняю…"+(Date.now()-T0>=3000?" "+Math.round((Date.now()-T0)/1000)+" с":"")};tick();const TI=setInterval(tick,1000);
