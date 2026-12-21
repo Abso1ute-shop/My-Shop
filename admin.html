@@ -740,7 +740,7 @@ const cStart=o=>new Date(cT(o)).toLocaleDateString("ru-RU",{timeZone:"Asia/Tashk
 const LNS=["Оформляется","В пути","На складе","В пути к ПВЗ","В пункте выдачи","Завершён"];
 const lnSt=(o,l)=>{const c=l.got?"Завершён":(l.st||o.st);return c==="Оплачен"||c==="Взвешивается"?"Оформляется":c==="Доставлен"?"В пункте выдачи":c};
 const perOk=o=>!["Ожидает оплаты","Отменён"].includes(o.st)&&(o.lines||[]).filter(l=>l&&!l.x).length>1;
-function lsPill(o,l,k){const c=lnSt(o,l),w=!!l.wk&&!l.got;return`<label class="lst st ${w?"wkp":STC[c]||""}"><span>${l.got?"✓ Получен":w?WKT:esc(c)}</span><select data-ls="${esc(o.id)}" data-k="${k}" aria-label="Статус товара">${l.got?"":`<option value="${WKV}" ${w?"selected":""}>${WKT} (видите только вы)</option>`}${[...new Set([c,...LNS])].map(x=>`<option ${!w&&x===c?"selected":""}>${x}</option>`).join("")}</select></label>${w?`<small class="lsu">у покупателя: ${esc(c)}</small>`:c==="В пути к ПВЗ"&&l.pz&&!l.got?`<small class="lsu">в ПВЗ: ${pzT(l.pz)}</small>`:""}`}
+function lsPill(o,l,k){const c=lnSt(o,l),w=!!l.wk;return`<label class="lst st ${w?"wkp":STC[c]||""}"><span>${w?WKT:l.got?"✓ Получен":esc(c)}</span><select data-ls="${esc(o.id)}" data-k="${k}" aria-label="Статус товара"><option value="${WKV}" ${w?"selected":""}>${WKT} (видите только вы)</option>${[...new Set([c,...LNS])].map(x=>`<option ${!w&&x===c?"selected":""}>${x}</option>`).join("")}</select></label>${w?`<small class="lsu">у покупателя: ${l.got?"✓ Получен":esc(c)}</small>`:c==="В пути к ПВЗ"&&l.pz&&!l.got?`<small class="lsu">в ПВЗ: ${pzT(l.pz)}</small>`:""}`}
 function lsSum(o){if(!perOk(o))return"";const L=(o.lines||[]).filter(l=>l&&!l.x),m={};L.forEach(l=>{const c=l.got?"Получен":lnSt(o,l);m[c]=(m[c]||0)+1});const k=Object.keys(m);return k.length>1?`<div class="mu" style="margin:-2px 0 8px">Товары в разных статусах: ${k.map(x=>esc(x)+" — "+m[x]).join(" · ")}</div>`:""}
 const lxOk=o=>!["Отменён","Завершён","Доставлен"].includes(o.st);
 function lxGo(o,k){
@@ -812,12 +812,12 @@ const cgLeftK=o=>{const cov=cgCov(o);return(o.lines||[]).map((l,k)=>k).filter(k=
 // «Карго не оплачено»: счёт не оплачен (или чек на проверке) — или за часть товаров уже заплатили, а за остальные ещё нет
 /* «Работа» — отметка только для вас (l.wk у товара, o.wk у заказа без списка товаров): у покупателя статус прежний */
 const WKV="__wk",WKT="🛠 Работа";
-const wkOk=o=>!["Отменён","Ожидает оплаты","Завершён"].includes(o.st);
-const wkL=o=>(o.lines||[]).filter(l=>l&&!l.x&&!l.got);
+const wkOk=o=>!["Отменён","Ожидает оплаты"].includes(o.st);
+const wkL=o=>(o.lines||[]).filter(l=>l&&!l.x);
 const wkAny=o=>wkOk(o)&&(!!o.wk&&!(o.lines||[]).length||wkL(o).some(l=>l.wk));
 const wkAll=o=>wkOk(o)&&((o.lines||[]).length?wkL(o).length>0&&wkL(o).every(l=>l.wk):!!o.wk);
 const pzT=t=>{const ms=t+864e5-Date.now();return ms<=0?"в ближайшие минуты":new Date(t+864e5).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
-function pzHint(o){const L=wkL(o),ts=(o.lines||[]).length?L.filter(l=>lnSt(o,l)==="В пути к ПВЗ"&&l.pz).map(l=>l.pz):(o.st==="В пути к ПВЗ"&&o.pz?[o.pz]:[]);
+function pzHint(o){const L=wkL(o),ts=(o.lines||[]).length?L.filter(l=>!l.wk&&!l.got&&lnSt(o,l)==="В пути к ПВЗ"&&l.pz).map(l=>l.pz):(o.st==="В пути к ПВЗ"&&o.pz&&!o.wk?[o.pz]:[]);
  return ts.length?`<div class="mu" style="margin:0 0 8px">🚚 «В пункте выдачи» — автоматически ${pzT(Math.min(...ts))}</div>`:""}
 const XF={wk:o=>wkAny(o),cgu:o=>o.ship!=="fast"&&!["Отменён","Завершён","Ожидает оплаты"].includes(o.st)&&!!o.cargo&&(!o.cargo.paid||cgLeftK(o).length>0),cgp:o=>!!(o.cargo&&o.cargo.pending&&!o.cargo.paid)},XL={wk:WKT,cgu:"💸 Карго не оплачено",cgp:"🧾 Чеки карго"};
 function cgHint(o){if(!XF.cgu(o))return"";const c=o.cargo,unp=c&&!c.paid,its=unp?(c.items||[]).filter(cgW):[],inB=new Set(its.map(x=>x.i)),cov=cgCov(o);
@@ -874,14 +874,15 @@ const calc=id=>{if($(`[data-ckg="${id}"]`))return calcItems(id);const kg=+($(`[d
   b.disabled=true;const r=await call("/admin/order/status",{id:o.id,st:s.value});b.disabled=false;
   if(!r||!r.ok)return toast(r&&r.err||"Нет связи");toast(r.asked?"Статус обновлён — бот попросил покупателя оставить отзыв":"Статус всех товаров обновлён");reOrd(o.id)});
  $$("[data-ls]").forEach(s=>s.onchange=async()=>{const o=O.find(x=>x.id===s.dataset.ls),k=+s.dataset.k,l=o&&(o.lines||[])[k];if(!l)return;
-  if(s.value===WKV){s.disabled=true;const r=await call("/admin/order/work",{id:o.id,i:k,on:true});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast("В «Работе». Покупатель видит: «"+lnSt(o,l)+"»");return reOrd(o.id)}
+  if(s.value===WKV){s.disabled=true;const r=await call("/admin/order/work",{id:o.id,i:k,on:true});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast("В «Работе». Покупатель видит: «"+(l.got?"Получен":lnSt(o,l))+"»");return reOrd(o.id)}
   if(l.wk&&s.value===lnSt(o,l)){s.disabled=true;const r=await call("/admin/order/item",{id:o.id,i:k,st:s.value});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast("Убрано из «Работы»");return reOrd(o.id)}
   if(!confirm("«"+l.name+(l.col?" · "+l.col:"")+(l.sz?" · "+l.sz:"")+"» → «"+s.value+"»?\n\nКлиент получит уведомление."))return dOrd();
   s.disabled=true;const r=await call("/admin/order/item",{id:o.id,i:k,st:s.value});
   if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}
   toast(r.asked?"Заказ завершён — бот попросил покупателя оставить отзыв":"Статус товара обновлён");reOrd(o.id)});
- $$("[data-os]").forEach(s=>s.onchange=async()=>{const o=O.find(x=>x.id===s.dataset.os);if(s.value==="Отменён")return cancelSheet(o,s);if(s.dataset.osm)return;
-  if(s.value===WKV){s.disabled=true;const r=await call("/admin/order/work",{id:o.id,on:true});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast("В «Работе». Покупатель видит: «"+o.st+"»");return reOrd(o.id)}
+ $$("[data-os]").forEach(s=>s.onchange=async()=>{const o=O.find(x=>x.id===s.dataset.os);if(s.value==="Отменён")return cancelSheet(o,s);
+  if(s.value===WKV){s.disabled=true;const r=await call("/admin/order/work",{id:o.id,on:true});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast(s.dataset.osm?"Все товары в «Работе». Покупатель видит прежние статусы":"В «Работе». Покупатель видит: «"+o.st+"»");return reOrd(o.id)}
+  if(s.dataset.osm)return;
   if(wkAny(o)&&s.value===o.st){s.disabled=true;const r=await call("/admin/order/status",{id:o.id,st:s.value});if(!r||!r.ok){toast(r&&r.err||"Нет связи");return dOrd()}toast("Убрано из «Работы»");return reOrd(o.id)}if(!confirm("Статус заказа №"+o.id+" → «"+s.value+"»? Клиент получит уведомление."+(s.value==="Отменён"&&o.bal?" Оплата с баланса будет возвращена.":""))){s.value=o.st;return}
   const r=await call("/admin/order/status",{id:o.id,st:s.value});if(!r||!r.ok){s.value=o.st;return toast(r&&r.err||"Нет связи")}toast(r.asked?"Статус обновлён — бот попросил покупателя оставить отзыв":"Статус обновлён");reOrd(o.id)});
 }
